@@ -5,6 +5,7 @@ An Atlassian Forge Jira issue-panel starter for the Codegeist 2026 hackathon. It
 ## Current vertical slice
 
 - Reads the open Jira issue's summary, description, status, and labels as the current user.
+- Optionally retrieves explicitly supplied Confluence page IDs and presents unavailable pages without fabricating content.
 - Saves an app-owned, versioned assessment in Forge storage.
 - Shows criteria with no references as `not-found`, and criteria with references as `evidence-linked-unverified`.
 - Does not claim to verify a link, infer that missing evidence means failure, or change Jira issue data.
@@ -19,6 +20,12 @@ An Atlassian Forge Jira issue-panel starter for the Codegeist 2026 hackathon. It
 5. Install the app in a Jira development site using the Forge CLI, then test it on a Jira issue.
 
 The Forge app ID placeholder is intentionally not registered. Deployment requires an Atlassian developer account and a real app ID; no Atlassian credentials are stored in this project.
+
+## Jira and Confluence input
+
+Open an issue panel and enter Confluence numeric page IDs in the Evidence phase.
+Pages are fetched only for IDs the user supplies. A permission, missing-page, or network
+failure is rendered as unavailable context; it is never presented as page content.
 
 ## Evidence input format
 

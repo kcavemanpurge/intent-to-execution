@@ -48,6 +48,8 @@ function App() {
   const [criteriaText, setCriteriaText] = useState('');
   const [evidenceText, setEvidenceText] = useState('');
   const [decisionsText, setDecisionsText] = useState('');
+  const [confluencePageIdsText, setConfluencePageIdsText] = useState('');
+  const [confluencePages, setConfluencePages] = useState([]);
   const [activeSection, setActiveSection] = useState('intent');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,11 +57,12 @@ function App() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    invoke('loadContext')
-      .then(({ issue: loadedIssue, assessment: storedAssessment }) => {
+    invoke('loadContext', { confluencePageIds: [] })
+      .then(({ issue: loadedIssue, assessment: storedAssessment, confluencePages: pages }) => {
         const next = storedAssessment ?? emptyAssessment;
         setIssue(loadedIssue);
         setAssessment(next);
+        setConfluencePages(pages ?? []);
         setCriteriaText((next.requirements ?? []).map((item) => item.text).join('\n'));
         setEvidenceText((next.evidence ?? []).map((item) =>
           `${item.requirementIndex + 1} | ${item.sourceUrl} | ${item.note ?? ''}`
@@ -107,6 +110,17 @@ function App() {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setSaving(false);
+    }
+
+    async function refreshConfluence() {
+      setError('');
+      try {
+        const pageIds = parseLines(confluencePageIdsText);
+        const result = await invoke('loadContext', { confluencePageIds: pageIds });
+        setConfluencePages(result.confluencePages ?? []);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
     }
   }
 
@@ -250,6 +264,44 @@ function App() {
             onChange={setEvidenceText}
             minimumRows={7}
           />
+          <Box
+            padding="space.200"
+            backgroundColor="color.background.neutral.subtle"
+            borderRadius="border.radius.100"
+          >
+            <Heading size="small">Confluence context</Heading>
+            <Text>Enter numeric page IDs. Each source is fetched live and shown as available or unavailable.</Text>
+            <TextArea
+              label="Confluence page IDs — one per line"
+              value={confluencePageIdsText}
+              onChange={setConfluencePageIdsText}
+              minimumRows={3}
+            />
+            <Inline>
+              <Button appearance="subtle" onClick={refreshConfluence}>
+                Refresh Confluence
+              </Button>
+            </Inline>
+            {confluencePages.map((page) => (
+              <Box
+                key={page.id}
+                padding="space.100"
+                backgroundColor="color.background.neutral"
+                borderRadius="border.radius.100"
+              >
+                <Stack space="space.050">
+                  <Text>
+                    <strong>{page.status === 'available' ? page.title : `Page ${page.id}`}</strong>
+                  </Text>
+                  <Text>
+                    {page.status === 'available'
+                      ? page.excerpt || 'No extractable text.'
+                      : `Unavailable — ${page.reason ?? 'not accessible'}`}
+                  </Text>
+                </Stack>
+              </Box>
+            ))}
+          </Box>
           {evidenceError && (
             <SectionMessage appearance="warning">
               <Text>{evidenceError}</Text>

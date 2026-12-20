@@ -14,6 +14,9 @@ function currentIssueKey(request) {
 }
 
 function plainTextFromAdf(value) {
+  if (typeof value === 'string') {
+    return value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
   if (!value || typeof value !== 'object') return '';
   if (value.type === 'text' && typeof value.text === 'string') return value.text;
   if (!Array.isArray(value.content)) return '';
@@ -76,6 +79,41 @@ resolver.define('loadContext', async (request) => {
 
   const issue = await response.json();
   const assessment = await kvs.get(`${ASSESSMENT_PREFIX}${issueKey}`);
+  const pageIds = Array.isArray(request.payload?.confluencePageIds)
+    ? request.payload.confluencePageIds
+      .filter((id) => typeof id === 'string' && /^\d+$/.test(id.trim()))
+      .slice(0, 10)
+      .map((id) => id.trim())
+    : [];
+  const confluencePages = [];
+  for (const pageId of pageIds) {
+    try {
+      const pageResponse = await api.asUser().requestConfluence(
+        route`/wiki/api/v2/pages/${pageId}?body-format=storage`
+      );
+      if (!pageResponse.ok) {
+        confluencePages.push({
+          id: pageId,
+          status: 'unavailable',
+          reason: `HTTP ${pageResponse.status}`
+        });
+        continue;
+      }
+      const page = await pageResponse.json();
+      confluencePages.push({
+        id: pageId,
+        status: 'available',
+        title: page.title ?? `Confluence page ${pageId}`,
+        excerpt: plainTextFromAdf(page.body?.storage?.value).slice(0, 1200)
+      });
+    } catch (error) {
+      confluencePages.push({
+        id: pageId,
+        status: 'unavailable',
+        reason: error instanceof Error ? error.message : 'Confluence context unavailable'
+      });
+    }
+  }
   return {
     issue: {
       key: issue.key,
@@ -84,7 +122,8 @@ resolver.define('loadContext', async (request) => {
       status: issue.fields?.status?.name ?? 'Unknown',
       labels: issue.fields?.labels ?? []
     },
-    assessment: assessment ?? null
+    assessment: assessment ?? null,
+    confluencePages
   };
 });
 
