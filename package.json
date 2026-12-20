@@ -1,0 +1,21 @@
+{
+  "name": "intent-to-execution",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Codegeist 2026 Atlassian Forge app for evidence-backed execution assessments.",
+  "scripts": {
+    "test": "node --test",
+    "lint:forge": "forge lint",
+    "deploy": "forge deploy"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/kvs": "^2.1.5",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.2.0"
+  }
+}
